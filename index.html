@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Fractal Flyer - Hopalong Orbits</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        body {
+            background-color: #000000;
+            margin: 0px;
+            overflow: hidden;
+            font-family: Monospace;
+            color: #ffffff;
+        }
+        #info {
+            position: absolute;
+            top: 10px; width: 100%;
+            text-align: center;
+            z-index: 100;
+            display:block;
+        }
+        a { color: #f00; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        Orbits Visualizer - [Mouse] Move Camera | [Up/Down] Speed | [Left/Right] Rotate
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let camera, scene, renderer, particles, geometry;
+        let mouseX = 0, mouseY = 0;
+        let windowHalfX = window.innerWidth / 2;
+        let windowHalfY = window.innerHeight / 2;
+
+        let a = Math.random() * 100;
+        let b = Math.random() * 20;
+        let c = Math.random() * 20;
+
+        let x = 0, y = 0;
+        let speed = 0.5;
+        let rotationSpeed = 0.005;
+
+        init();
+        animate();
+
+        function init() {
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 10000);
+            camera.position.z = 1000;
+
+            scene = new THREE.Scene();
+
+            const numPoints = 100000;
+            geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(numPoints * 3);
+            const colors = new Float32Array(numPoints * 3);
+
+            const color = new THREE.Color();
+
+            for (let i = 0; i < numPoints; i++) {
+                // Barry Martin's Hopalong Algorithm
+                let nextX = y - Math.sign(x) * Math.sqrt(Math.abs(b * x - c));
+                let nextY = a - x;
+                x = nextX;
+                y = nextY;
+
+                positions[i * 3] = x * 10;
+                positions[i * 3 + 1] = y * 10;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 1000;
+
+                color.setHSL(Math.abs(x / 100) % 1, 0.8, 0.5);
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({ size: 2, vertexColors: true, transparent: true, opacity: 0.8 });
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            document.addEventListener('mousemove', onDocumentMouseMove);
+            document.addEventListener('keydown', onKeyDown);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            windowHalfX = window.innerWidth / 2;
+            windowHalfY = window.innerHeight / 2;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function onDocumentMouseMove(event) {
+            mouseX = event.clientX - windowHalfX;
+            mouseY = event.clientY - windowHalfY;
+        }
+
+        function onKeyDown(event) {
+            if (event.keyCode === 38) speed += 0.1; // Up
+            if (event.keyCode === 40) speed -= 0.1; // Down
+            if (event.keyCode === 37) rotationSpeed -= 0.001; // Left
+            if (event.keyCode === 39) rotationSpeed += 0.001; // Right
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            render();
+        }
+
+        function render() {
+            camera.position.x += (mouseX - camera.position.x) * 0.05;
+            camera.position.y += (-mouseY - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            particles.rotation.z += rotationSpeed;
+            particles.position.z += speed;
+
+            if (particles.position.z > 500) particles.position.z = -500;
+
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
